@@ -73,7 +73,6 @@ const TOOLS = {
 
 const state = {
   tool: "extract",
-  sessionId: null,
   files: [],
   totalPages: 0,
   selectedPages: new Set(),
@@ -192,7 +191,7 @@ function buildToolNav() {
 }
 
 function switchTool(toolId) {
-  if (toolId !== state.tool && state.sessionId) {
+  if (toolId !== state.tool && state.files.length) {
     clearSession();
   }
   state.tool = toolId;
@@ -488,7 +487,7 @@ function updateProcessButton() {
   const action = $("section-action");
   const tool = TOOLS[state.tool];
 
-  if (!state.sessionId || !state.files.length) {
+  if (!state.files.length) {
     hide(action);
     updateLayoutState();
     return;
@@ -531,14 +530,14 @@ function updateProcessButton() {
 }
 
 async function uploadFiles(fileList) {
-  const files = [...fileList].filter((f) => f.name.toLowerCase().endsWith(".pdf"));
-  if (!files.length) {
+  const incoming = [...fileList].filter((f) => f.name.toLowerCase().endsWith(".pdf"));
+  if (!incoming.length) {
     showError($("upload-error"), "Selecione arquivo(s) PDF válido(s).");
     return;
   }
 
   const tool = TOOLS[state.tool];
-  if (!tool.multi && files.length > 1) files.splice(1);
+  const toAnalyze = tool.multi ? incoming : [incoming[0]];
 
   hideError($("upload-error"));
   hideError($("process-error"));
@@ -546,21 +545,29 @@ async function uploadFiles(fileList) {
   show($("upload-loading"));
 
   try {
-    for (const file of files) {
+    if (!tool.multi) {
+      state.files = [];
+      state.selectedPages.clear();
+    }
+
+    for (const file of toAnalyze) {
       const form = new FormData();
       form.append("file", file);
-      if (state.sessionId) form.append("session_id", state.sessionId);
 
-      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const res = await fetch("/api/analyze", { method: "POST", body: form });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Erro no upload.");
+      if (!res.ok) throw new Error(data.detail || "Erro ao analisar o PDF.");
 
-      state.sessionId = data.session_id;
-      state.files = data.files;
-      if (!tool.multi) {
-        state.totalPages = data.total_pages;
-        state.selectedPages.clear();
-      }
+      state.files.push({
+        file,
+        filename: data.filename,
+        total_pages: data.total_pages,
+        encrypted: data.encrypted,
+      });
+    }
+
+    if (state.tool !== "merge" && state.files[0]) {
+      state.totalPages = state.files[0].total_pages;
     }
 
     renderFileList();
@@ -575,8 +582,6 @@ async function uploadFiles(fileList) {
 }
 
 function clearSession() {
-  if (state.sessionId) fetch(`/api/session/${state.sessionId}`, { method: "DELETE" }).catch(() => {});
-  state.sessionId = null;
   state.files = [];
   state.totalPages = 0;
   state.selectedPages.clear();
@@ -597,38 +602,45 @@ async function processPdf() {
   hide($("process-success"));
 
   const tool = TOOLS[state.tool];
-  const payload = { session_id: state.sessionId, tool: state.tool };
+  const form = new FormData();
+
+  for (const item of state.files) {
+    form.append("files", item.file, item.filename);
+  }
+
+  form.append("tool", state.tool);
 
   try {
     if (tool.type === "pages") {
-      payload.pages = pagesToRanges([...state.selectedPages].sort((a, b) => a - b));
+      form.append("pages", pagesToRanges([...state.selectedPages].sort((a, b) => a - b)));
       if (tool.outputModes) {
-        payload.separate = document.querySelector('input[name="output-mode"]:checked')?.value === "separate";
+        form.append("separate", document.querySelector('input[name="output-mode"]:checked')?.value === "separate");
       }
     }
     if (tool.type === "split") {
-      payload.split_mode = document.querySelector('input[name="split-mode"]:checked')?.value || "all";
-      if (payload.split_mode === "ranges") payload.pages = $("split-ranges").value.trim();
+      form.append("split_mode", document.querySelector('input[name="split-mode"]:checked')?.value || "all");
+      if (form.get("split_mode") === "ranges") {
+        form.append("pages", $("split-ranges").value.trim());
+      }
     }
-    if (tool.type === "merge") payload.file_order = state.files.map((f) => f.filename);
+    if (tool.type === "merge") {
+      form.append("file_order", JSON.stringify(state.files.map((f) => f.filename)));
+    }
     if (tool.type === "rotate") {
-      payload.angle = +($("rotate-angle")?.value || 90);
-      payload.rotate_all = document.querySelector('input[name="rotate-scope"]:checked')?.value === "all";
-      if (!payload.rotate_all) payload.pages = $("pages-input").value.trim();
+      form.append("angle", $("rotate-angle")?.value || "90");
+      const rotateAll = document.querySelector('input[name="rotate-scope"]:checked')?.value === "all";
+      form.append("rotate_all", rotateAll);
+      if (!rotateAll) form.append("pages", $("pages-input").value.trim());
     }
-    if (tool.type === "reorder") payload.order = $("order-input").value.trim();
-    if (tool.type === "password") payload.password = $("password-input").value;
+    if (tool.type === "reorder") form.append("order", $("order-input").value.trim());
+    if (tool.type === "password") form.append("password", $("password-input").value);
 
     $("btn-process").disabled = true;
     $("btn-process-mobile").disabled = true;
     show($("process-spinner"));
     show($("process-spinner-mobile"));
 
-    const res = await fetch("/api/process", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const res = await fetch("/api/process", { method: "POST", body: form });
 
     if (!res.ok) {
       const data = await res.json();

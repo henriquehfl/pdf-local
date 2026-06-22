@@ -1,6 +1,6 @@
 # PDF Local
 
-Ferramenta web para manipular PDFs rodando **100% no seu computador**. Nada é enviado para a nuvem — os arquivos ficam na sua máquina durante todo o processo.
+Ferramenta web para manipular PDFs. Rode localmente ou na Vercel — os arquivos são processados na requisição e não ficam armazenados.
 
 ## Funcionalidades
 
@@ -48,6 +48,21 @@ python extract_pages.py documento.pdf -p 3,7,20-25 --separate
 ```
 
 Formato das páginas: números individuais (`21`), intervalos (`10-15`) ou combinações (`1-8, 14-17, 21`).
+
+## Deploy na Vercel
+
+1. Faça fork ou conecte o repositório em [vercel.com](https://vercel.com)
+2. Importe o projeto `henriquehfl/pdf-local`
+3. Deploy automático — nenhuma variável de ambiente necessária
+
+Ou via CLI:
+
+```bash
+npm i -g vercel
+vercel
+```
+
+**Limites na Vercel:** arquivos de até ~4,5 MB por requisição no plano gratuito. PDFs grandes podem exceder o tempo de execução (10s no hobby). Para uso intenso com arquivos pesados, rode localmente.
 
 ## Stack
 
