@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#181b24">
+  <title>PDF Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="sidebar-overlay hidden" id="sidebar-overlay" aria-hidden="true"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Menu de ferramentas">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <span class="logo-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+              <rect x="4" y="2" width="16" height="22" rx="2" stroke="currentColor" stroke-width="1.75"/>
+              <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <strong>PDF Tools</strong>
+            <span>Ferramentas locais</span>
+          </div>
+        </div>
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Fechar menu">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="tool-nav" id="tool-nav" aria-label="Ferramentas"></nav>
+
+      <p class="sidebar-note">Processamento 100% local no seu computador.</p>
+    </aside>
+
+    <div class="workspace">
+      <header class="mobile-bar">
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+            <path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="mobile-bar-title">
+          <strong id="mobile-tool-title">Extrair páginas</strong>
+          <span>PDF Tools</span>
+        </div>
+      </header>
+
+      <div class="workspace-inner">
+        <header class="workspace-header">
+          <div>
+            <h1 id="tool-title">Extrair páginas</h1>
+            <p id="tool-desc">Selecione e baixe apenas as páginas que precisa.</p>
+          </div>
+        </header>
+
+        <main class="workspace-main">
+        <section class="card" id="section-upload">
+          <div class="card-header">
+            <h2 id="upload-title">Enviar PDF</h2>
+          </div>
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button">
+            <input type="file" id="file-input" accept=".pdf,application/pdf" hidden multiple>
+            <div class="dropzone-content" id="dropzone-content">
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
+                  <path d="M24 32V16M24 16l-6 6M24 16l6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M8 32v4a4 4 0 004 4h24a4 4 0 004-4v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <p class="dropzone-title" id="dropzone-title">Arraste o PDF aqui ou clique para selecionar</p>
+              <p class="dropzone-hint" id="dropzone-hint">Arquivos .pdf</p>
+            </div>
+          </div>
+
+          <div class="file-list hidden" id="file-list"></div>
+
+          <div class="upload-actions hidden" id="upload-actions">
+            <button type="button" class="btn-ghost btn-sm" id="btn-add-file">+ Adicionar PDF</button>
+            <button type="button" class="btn-ghost btn-sm" id="btn-clear-files">Limpar tudo</button>
+          </div>
+
+          <div class="alert hidden" id="upload-error" role="alert"></div>
+          <div class="loading hidden" id="upload-loading">
+            <span class="spinner"></span>
+            <span>Processando...</span>
+          </div>
+        </section>
+
+        <section class="card card-disabled hidden" id="section-options">
+          <div class="card-header">
+            <h2 id="options-title">Opções</h2>
+          </div>
+          <div id="options-body"></div>
+        </section>
+
+        <section class="card card-disabled hidden" id="section-action">
+          <button type="button" class="btn-primary" id="btn-process" disabled>
+            <span id="btn-process-label">Processar e baixar</span>
+            <span class="spinner spinner-sm hidden" id="process-spinner"></span>
+          </button>
+          <div class="alert hidden" id="process-error" role="alert"></div>
+          <div class="alert alert-success hidden" id="process-success" role="status"></div>
+        </section>
+        </main>
+      </div>
+
+      <div class="mobile-action-bar hidden" id="mobile-action-bar">
+        <button type="button" class="btn-primary" id="btn-process-mobile" disabled>
+          <span id="btn-process-mobile-label">Processar e baixar</span>
+          <span class="spinner spinner-sm hidden" id="process-spinner-mobile"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
